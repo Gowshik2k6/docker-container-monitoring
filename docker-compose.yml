@@ -6,7 +6,10 @@ services:
   # 1. Nginx - Sample application whose container metrics we will monitor
   # ---------------------------------------------------------------------------
   nginx:
-    image: nginx:1.27-alpine
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: ghcr.io/gowshik2k6/docker-container-monitoring-nginx:latest
     container_name: monitoring-nginx
     # Automatically restart unless you manually stop it.
     restart: unless-stopped

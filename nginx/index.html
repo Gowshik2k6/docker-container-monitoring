@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker Container Monitoring System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-hover: #172033;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --orange: #fb923c;
+      --purple: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: radial-gradient(circle at top, #132038 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.9rem;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 0 auto 2rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.35rem;
+      border-radius: 0.6rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: #374151;
+    }
+
+    section {
+      margin-top: 2.75rem;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 1.1rem;
+      letter-spacing: -0.01em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.35rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .card:hover {
+      background: var(--surface-hover);
+      border-color: #334155;
+    }
+
+    .card-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.65rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .tag-docker { color: var(--accent); }
+    .tag-cadvisor { color: var(--purple); }
+    .tag-prometheus { color: var(--orange); }
+    .tag-grafana { color: var(--green); }
+
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .architecture {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 1.5rem;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    .node {
+      padding: 0.55rem 1rem;
+      border-radius: 0.55rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .arrow {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .architecture p {
+      color: var(--muted);
+      font-size: 0.94rem;
+      text-align: center;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Live Sample Application</span>
+      <h1>Docker Container Monitoring System</h1>
+      <p class="subtitle">
+        A containerized observability stack served by Nginx and monitored in real time with
+        cAdvisor, Prometheus, and Grafana over a private Docker Compose bridge network.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="http://localhost:3000" target="_blank" rel="noopener noreferrer">
+          Open Grafana Dashboard
+        </a>
+        <a class="btn btn-secondary" href="http://localhost:9090" target="_blank" rel="noopener noreferrer">
+          Open Prometheus UI
+        </a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Stack Components</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="card-tag tag-docker">Orchestration</span>
+          <h3>Docker &amp; Compose</h3>
+          <p>
+            Packages every service into an isolated container, connects them on a private
+            <code>monitoring</code> bridge network, and manages persistent named volumes.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag tag-cadvisor">Metrics Collector</span>
+          <h3>cAdvisor</h3>
+          <p>
+            Inspects running containers via read-only mounts and exposes live CPU, memory,
+            disk, and network metrics internally on port <code>8080</code>.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag tag-prometheus">Time-Series DB</span>
+          <h3>Prometheus</h3>
+          <p>
+            Scrapes cAdvisor and itself every 15 seconds, storing historical metrics in a
+            persistent volume and powering PromQL queries.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-tag tag-grafana">Visualization</span>
+          <h3>Grafana</h3>
+          <p>
+            Automatically provisions the Prometheus data source and dashboard to chart
+            running containers, CPU usage percentage, and memory consumption.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>How the Architecture Works</h2>
+      <div class="architecture">
+        <div class="flow" aria-label="Monitoring data flow">
+          <span class="node">Docker Containers (Nginx)</span>
+          <span class="arrow">&rarr;</span>
+          <span class="node">cAdvisor (:8080 internal)</span>
+          <span class="arrow">&rarr;</span>
+          <span class="node">Prometheus (:9090)</span>
+          <span class="arrow">&rarr;</span>
+          <span class="node">Grafana (:3000)</span>
+        </div>
+        <p>
+          All four services run inside the shared <code>monitoring</code> Docker network.
+          cAdvisor stays unexposed to the host for security while Prometheus scrapes its
+          <code>/metrics</code> endpoint internally. Grafana queries Prometheus using
+          <code>http://prometheus:9090</code> to render live container dashboards.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Served by <strong>Nginx</strong> (<code>monitoring-nginx</code>) &middot; Zero external CDN dependencies
+    </footer>
+  </div>
+</body>
+</html>
