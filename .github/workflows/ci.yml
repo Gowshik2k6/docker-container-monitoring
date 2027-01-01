@@ -1,0 +1,68 @@
+name: CI Configuration Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    name: Validate Docker, Prometheus, and Grafana Configs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Validate Prometheus YAML configuration
+        run: |
+          python -c "
+          import yaml
+          with open('prometheus/prometheus.yml', 'r', encoding='utf-8') as f:
+              data = yaml.safe_load(f)
+          if not isinstance(data, dict) or not data:
+              raise ValueError('prometheus/prometheus.yml must be a non-empty YAML mapping')
+          print('VALID YAML: prometheus/prometheus.yml')
+          "
+
+      - name: Validate Grafana provisioning YAML configurations
+        run: |
+          python -c "
+          import yaml
+          files = [
+              'grafana/provisioning/datasources/prometheus.yml',
+              'grafana/provisioning/dashboards/dashboards.yml',
+          ]
+          for path in files:
+              with open(path, 'r', encoding='utf-8') as f:
+                  data = yaml.safe_load(f)
+              if not isinstance(data, dict) or not data:
+                  raise ValueError(f'{path} must be a non-empty YAML mapping')
+              print(f'VALID YAML: {path}')
+          "
+
+      - name: Validate Grafana dashboard JSON configuration
+        run: |
+          python -c "
+          import json
+          path = 'grafana/dashboards/docker-container-monitoring.json'
+          with open(path, 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          if not isinstance(data, dict) or not data:
+              raise ValueError(f'{path} must be a non-empty JSON object')
+          print(f'VALID JSON: {path}')
+          "
