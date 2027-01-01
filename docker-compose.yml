@@ -1,0 +1,107 @@
+# Note: Modern Docker Compose (V2) no longer needs a top-level "version:" field.
+# Omitting it avoids deprecation warnings when running `docker compose` commands.
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. Nginx - Sample application whose container metrics we will monitor
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: monitoring-nginx
+    # Automatically restart unless you manually stop it.
+    restart: unless-stopped
+    ports:
+      # Maps host port 8080 to container port 80 so you can open http://localhost:8080
+      - "8080:80"
+    networks:
+      - monitoring
+
+  # ---------------------------------------------------------------------------
+  # 2. cAdvisor - Collects CPU, memory, disk, and network metrics for containers
+  # ---------------------------------------------------------------------------
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    container_name: monitoring-cadvisor
+    restart: unless-stopped
+    # No "ports:" mapping here on purpose!
+    # Only Prometheus needs to reach cAdvisor, and it does so over the private
+    # Docker network at http://cadvisor:8080. This keeps unnecessary ports closed.
+    expose:
+      - "8080"
+    volumes:
+      # Read-only (:ro) host mounts so cAdvisor can inspect running containers
+      # without being able to modify anything on the host.
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - monitoring
+
+  # ---------------------------------------------------------------------------
+  # 3. Prometheus - Scrapes and stores time-series metrics
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: monitoring-prometheus
+    restart: unless-stopped
+    command:
+      # Path to the config file inside the container (mounted below).
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      # Where Prometheus stores its time-series database.
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      # Maps host port 9090 so you can open the Prometheus UI at http://localhost:9090
+      - "9090:9090"
+    volumes:
+      # Mount our local config file as read-only (:ro) into the container.
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Named volume so collected metrics survive container restarts/recreations.
+      - prometheus_data:/prometheus
+    depends_on:
+      # Ensures cAdvisor starts before Prometheus (Prometheus still retries if needed).
+      - cadvisor
+    networks:
+      - monitoring
+
+  # ---------------------------------------------------------------------------
+  # 4. Grafana - Visualizes metrics with interactive dashboards
+  # ---------------------------------------------------------------------------
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: monitoring-grafana
+    restart: unless-stopped
+    ports:
+      # Maps host port 3000 so you can open Grafana at http://localhost:3000
+      - "3000:3000"
+    environment:
+      # Disable public user self-registration for basic security.
+      - GF_USERS_ALLOW_SIGN_UP=false
+      # Default login is admin / admin; Grafana will prompt you to change it on first login.
+    volumes:
+      # Named volume for persistent storage (dashboards, data sources, settings).
+      - grafana_data:/var/lib/grafana
+      # Provisioning as code: mount data source and dashboard provider configs read-only (:ro).
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      # Mount dashboard JSON files separately from grafana_data so they never overlap.
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - monitoring
+
+# -----------------------------------------------------------------------------
+# Networks - Private bridge network so containers talk by service name
+# -----------------------------------------------------------------------------
+networks:
+  monitoring:
+    driver: bridge
+
+# -----------------------------------------------------------------------------
+# Volumes - Managed Docker storage that persists beyond container lifecycles
+# -----------------------------------------------------------------------------
+volumes:
+  prometheus_data:
+  grafana_data:

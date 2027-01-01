@@ -1,0 +1,23 @@
+# Grafana Dashboard Provider Provisioning
+# Tells Grafana which folder inside the container holds dashboard JSON files to auto-load.
+apiVersion: 1
+
+providers:
+  - name: Docker Monitoring Provider
+    # Default Grafana organization ID (1 = Main Org.).
+    orgId: 1
+    # Groups provisioned dashboards inside their own folder so they never overwrite
+    # any manually created dashboards sitting in General.
+    folder: Docker Monitoring
+    # Load dashboards from local files inside the container.
+    type: file
+    # Prevent accidental deletion of provisioned dashboards from the UI.
+    disableDeletion: true
+    # Allow editing/saving copy in the UI if you want to experiment later.
+    allowUiUpdates: true
+    # How often Grafana checks for changes to dashboard JSON files (in seconds).
+    updateIntervalSeconds: 30
+    options:
+      # Mounted read-only from ./grafana/dashboards in docker-compose.yml.
+      # Using /etc/grafana/dashboards keeps it cleanly separate from the grafana_data volume.
+      path: /etc/grafana/dashboards

@@ -1,0 +1,23 @@
+# Grafana Data Source Provisioning
+# Grafana automatically reads every YAML file in /etc/grafana/provisioning/datasources
+# on startup and creates or updates the listed data sources.
+apiVersion: 1
+
+datasources:
+  # Unique name avoids colliding with any manually created "Prometheus" data source
+  # already stored in your grafana_data volume.
+  - name: Prometheus (Provisioned)
+    type: prometheus
+    # Fixed UID so our provisioned dashboard JSON can reliably reference this data source.
+    uid: prometheus-provisioned
+    # "proxy" means Grafana's backend makes requests to Prometheus over the Docker network.
+    access: proxy
+    # Internal Docker Compose DNS name and port for Prometheus.
+    url: http://prometheus:9090
+    # Marks this as the default data source for new panels.
+    isDefault: true
+    # Keeps the config managed by code (edit this file instead of the Grafana UI).
+    editable: false
+    jsonData:
+      # Matches Prometheus's global scrape_interval in prometheus/prometheus.yml.
+      timeInterval: 15s

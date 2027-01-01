@@ -1,0 +1,24 @@
+# Global settings apply to all scrape jobs unless overridden inside a specific job.
+global:
+  # How often Prometheus collects (scrapes) metrics from each target.
+  scrape_interval: 15s
+
+  # How often Prometheus evaluates alerting/recording rules.
+  evaluation_interval: 15s
+
+# List of targets that Prometheus will scrape metrics from.
+scrape_configs:
+  # Job 1: Monitor Prometheus itself so you can track its own health and performance.
+  - job_name: "prometheus"
+    # Overrides are not needed here because global scrape_interval is already 15s.
+    static_configs:
+      # Inside the Prometheus container, localhost:9090 points to Prometheus itself.
+      - targets: ["localhost:9090"]
+
+  # Job 2: Monitor Docker containers by scraping cAdvisor.
+  - job_name: "cadvisor"
+    static_configs:
+      # "cadvisor" is the service name defined in docker-compose.yml.
+      # Docker's built-in DNS resolves it to the cAdvisor container on the shared network,
+      # so cAdvisor does NOT need to expose port 8080 to your host machine.
+      - targets: ["cadvisor:8080"]
